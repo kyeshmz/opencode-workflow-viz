@@ -4,7 +4,11 @@
   "private": true,
   "type": "module",
   "bin": {
-    "oc-workflow": "src/cli.ts"
+    "oc-workflow": "src/cli.ts",
+    "opencode-workflow-viz": "src/install.ts"
+  },
+  "exports": {
+    ".": "./src/plugin.ts"
   },
   "scripts": {
     "workflow": "bun run src/cli.ts",
@@ -12,7 +16,8 @@
   },
   "dependencies": {
     "@opencode-ai/client": "next",
-    "@opencode-ai/plugin": "next"
+    "@opencode-ai/plugin": "next",
+    "jsonc-parser": "^3.3.1"
   },
   "devDependencies": {
     "@types/bun": "latest",

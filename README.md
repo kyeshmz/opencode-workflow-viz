@@ -1,6 +1,18 @@
 # OpenCode Workflow Visualizer
 
-Browse tracked OpenCode V2 parent sessions and their subagent trees in a terminal TUI.
+Browse tracked OpenCode V2 parent sessions and their subagent trees in a colorful terminal TUI. Each workflow receives a stable accent color; running agents, completed agents, and relative activity are visually distinct.
+
+## Install
+
+From an OpenCode project, run:
+
+```sh
+bunx github:kyeshmz/opencode-workflow-viz install
+```
+
+This adds the plugin and `/viz` command to the project `opencode.jsonc` without replacing existing configuration. Restart OpenCode after installing.
+
+Open the dashboard with `bunx oc-workflow`.
 
 ```sh
 bun install

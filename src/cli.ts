@@ -31,6 +31,18 @@ let loading = false
 let declarations: Declarations = {}
 let active = new Set<string>()
 
+const accents = [33, 39, 45, 75, 81, 111, 141, 177, 208, 214]
+
+function accent(id: string): number {
+  let value = 0
+  for (const character of id) value = (value * 31 + character.charCodeAt(0)) >>> 0
+  return accents[value % accents.length]!
+}
+
+function paint(value: string, color: number, bold = false): string {
+  return `\x1b[${bold ? "1;" : ""}38;5;${color}m${value}\x1b[0m`
+}
+
 async function loadDeclarations() {
   const global = Bun.file(`${process.env.HOME}/.config/opencode/workflow-viz.json`)
   const local = Bun.file(".opencode/workflow-viz.json")
@@ -54,11 +66,12 @@ function draw() {
       0,
     )
     const running = [workflow.root, ...workflow.sessions].filter((session) => state(session, active) === "running").length
-    console.log(`\x1b[1;36m  WORKFLOW MAP\x1b[0m  \x1b[2m${workflow.root.id.slice(0, 12)}\x1b[0m`)
-    console.log(`\x1b[36m${"━".repeat(width)}\x1b[0m`)
+    const color = accent(workflow.root.id)
+    console.log(`${paint("  WORKFLOW MAP", color, true)}  \x1b[2m${workflow.root.id.slice(0, 12)}\x1b[0m`)
+    console.log(paint("━".repeat(width), color))
     console.log(`\n  \x1b[1m${displayName(workflow, declarations)}\x1b[0m`)
     console.log(`  \x1b[32m● ${running} running\x1b[0m  \x1b[2m${workflow.sessions.length + 1} agents · ${formatNumber(totalTokens)} tokens\x1b[0m\n`)
-    colorizeDiagram(renderDiagram(workflow, declarations, active)).forEach((line) => console.log(`  ${line}`))
+    colorizeDiagram(renderDiagram(workflow, declarations, active), color).forEach((line) => console.log(`  ${line}`))
     console.log(`\n  \x1b[2m● RUNNING  ✓ DONE  activity = relative token volume, not task completion\x1b[0m`)
     console.log(`  \x1b[2m${workflow.root.location.directory}\x1b[0m`)
     console.log("\n  \x1b[7m Esc \x1b[0m back   \x1b[7m r \x1b[0m refresh   \x1b[7m q \x1b[0m quit")
@@ -80,18 +93,20 @@ function draw() {
     const marker = selected ? "›" : " "
     const title = truncate(displayName(workflow, declarations), Math.max(20, width - 45))
     const live = state(workflow.root, active) === "running"
+    const color = accent(workflow.root.id)
     const badge = live ? "\x1b[32m● LIVE\x1b[0m" : "\x1b[2m✓ DONE\x1b[0m"
-    console.log(`${selected ? "\x1b[48;5;24m" : ""}${marker} ${badge}  \x1b[1m${title}\x1b[0m${selected ? "\x1b[0m" : ""}`)
+    console.log(`${selected ? `\x1b[48;5;${color}m` : ""}${paint(marker, color, true)} ${badge}  \x1b[1m${title}\x1b[0m${selected ? "\x1b[0m" : ""}`)
     console.log(`     \x1b[2m${workflow.root.agent} · ${modelName(workflow.root)} · ${workflow.sessions.length} subagents · ${formatDate(workflow.root.time.updated)}\x1b[0m`)
   }
   console.log("\n  \x1b[7m ↑↓ \x1b[0m select   \x1b[7m Enter \x1b[0m inspect   \x1b[7m r \x1b[0m refresh   \x1b[7m q \x1b[0m quit")
 }
 
-function colorizeDiagram(diagram: string): string[] {
+function colorizeDiagram(diagram: string, color: number): string[] {
   return diagram.split("\n").map((line) => {
     if (line.includes("● RUNNING")) return `\x1b[32m${line}\x1b[0m`
     if (line.includes("✓ DONE")) return `\x1b[2m${line}\x1b[0m`
-    if (line.includes("activity")) return line.replace(/\[.*\]/, (bar) => `\x1b[35m${bar}\x1b[0m`)
+    if (line.includes("activity")) return line.replace(/\[.*\]/, (bar) => paint(bar, color))
+    if (/^[ │]*[┌└]/.test(line) || line.includes("delegates")) return paint(line, color)
     return line
   })
 }
