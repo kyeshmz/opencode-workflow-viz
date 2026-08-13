@@ -1,13 +1,9 @@
 {
   "$schema": "https://opencode.ai/config.json",
   "commands": {
-    "vizadd": {
-      "description": "Add this session to Workflow Maps",
-      "template": "Call the workflow-viz tracking tool exactly once to add this current workflow to Workflow Maps. If the user supplied arguments, use them as its concise display name. Then reply with only the confirmation from the tool."
-    },
     "viz": {
-      "description": "Open the Workflow Maps terminal dashboard",
-      "template": "Tell the user to open Workflow Maps in another terminal with: bun run workflow. Do not perform any other work."
+      "description": "Track this workflow or open Workflow Maps",
+      "template": "If the arguments begin with --add, call the workflow-viz tracking tool exactly once to add this current workflow to Workflow Maps. Use everything after --add as its concise display name when present. Otherwise do not call any tools. Tell the user to open Workflow Maps in another terminal with: bun run workflow."
     }
   }
 }

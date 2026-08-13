@@ -1,0 +1,11 @@
+{
+  "workflows": {
+    "ses_root_prefix": {
+      "name": "Human-readable workflow name",
+      "agents": {
+        "ses_root_prefix": "Coordinator",
+        "ses_child_prefix": "Research agent"
+      }
+    }
+  }
+}

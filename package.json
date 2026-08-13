@@ -1,0 +1,21 @@
+{
+  "name": "opencode-workflow-viz",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "oc-workflow": "src/cli.ts"
+  },
+  "scripts": {
+    "workflow": "bun run src/cli.ts",
+    "typecheck": "bunx tsc --noEmit"
+  },
+  "dependencies": {
+    "@opencode-ai/client": "next",
+    "@opencode-ai/plugin": "next"
+  },
+  "devDependencies": {
+    "@types/bun": "latest",
+    "typescript": "^5.9.3"
+  }
+}
