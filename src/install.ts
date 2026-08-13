@@ -17,7 +17,7 @@ const vizCommand = {
     "If the arguments begin with --add, call the workflow-viz tracking tool exactly once to add this current workflow to Workflow Maps. Use everything after --add as its concise display name when present. Otherwise do not call any tools. Tell the user to open Workflow Maps in another terminal with: bunx oc-workflow.",
 }
 
-const install = Bun.spawn(["bun", "add", "github:kyeshmz/opencode-workflow-viz"], { cwd: directory, stdout: "inherit", stderr: "inherit" })
+const install = Bun.spawn([process.execPath, "add", "github:kyeshmz/opencode-workflow-viz"], { cwd: directory, stdout: "inherit", stderr: "inherit" })
 if ((await install.exited) !== 0) throw new Error("Could not install opencode-workflow-viz into this project")
 
 const original = existsSync(configPath) ? await readFile(configPath, "utf8") : '{\n  "$schema": "https://opencode.ai/config.json"\n}\n'
