@@ -1,15 +1,24 @@
 {
   "name": "opencode-workflow-viz",
   "version": "0.1.0",
-  "private": true,
   "type": "module",
   "bin": {
     "oc-workflow": "src/cli.ts",
-    "opencode-workflow-viz": "src/install.ts"
+    "opencode-workflow-viz": "src/cli.ts"
   },
   "exports": {
-    ".": "./src/plugin.ts"
+    ".": "./src/plugin.ts",
+    "./server": "./src/plugin.ts"
   },
+  "engines": {
+    "opencode": ">=2.0.0-0 <3.0.0"
+  },
+  "files": [
+    "src/cli.ts",
+    "src/plugin.ts",
+    "src/workflows.ts",
+    "README.md"
+  ],
   "scripts": {
     "workflow": "bun run src/cli.ts",
     "typecheck": "bunx tsc --noEmit"
