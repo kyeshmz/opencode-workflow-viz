@@ -1,25 +1,11 @@
 #!/usr/bin/env bun
 import readline from "node:readline"
-import { OpenCode } from "@opencode-ai/client"
-import { Service } from "@opencode-ai/client/service"
-import { declaredWorkflows, displayName, formatNumber, modelName, renderDiagram, state, workflows, type Declarations, type Session } from "./workflows.js"
+import { loadDeclarations, loadWorkflows } from "./load.js"
+import { displayName, formatNumber, modelName, renderDiagram, state, workflows, type Declarations } from "./workflows.js"
 
-async function load(config: Declarations) {
-  const endpoint = await Service.ensure()
-  const client = OpenCode.make({ baseUrl: endpoint.url, headers: Service.headers(endpoint) })
-  const [sessions, active] = await Promise.all([client.session.list(), client.session.active()])
-  const selected = declaredWorkflows(workflows((sessions.data ?? []) as Session[]), config)
-  const sessionIDs = selected.flatMap((workflow) => [workflow.root, ...workflow.sessions].map((session) => session.id))
-  const detailed = await Promise.all(
-    sessionIDs.map(async (sessionID) => {
-      const response = await client.session.get({ sessionID })
-      return response as Session
-    }),
-  )
-  return {
-    sessions: detailed,
-    active: new Set(Object.keys((active.data ?? {}) as Record<string, unknown>)),
-  }
+if (process.argv.includes("--install")) {
+  await import("./install.js")
+  process.exit(0)
 }
 
 type Screen = "list" | "detail"
@@ -41,18 +27,6 @@ function accent(id: string): number {
 
 function paint(value: string, color: number, bold = false): string {
   return `\x1b[${bold ? "1;" : ""}38;5;${color}m${value}\x1b[0m`
-}
-
-async function loadDeclarations() {
-  const global = Bun.file(`${process.env.HOME}/.config/opencode/workflow-viz.json`)
-  const local = Bun.file(".opencode/workflow-viz.json")
-  const files = [global, local]
-  const values = await Promise.all(
-    files.map(async (file) => (await file.exists() ? (JSON.parse(await file.text()) as Declarations) : {})),
-  )
-  return {
-    workflows: Object.assign({}, ...values.map((value) => value.workflows ?? {})),
-  }
 }
 
 function draw() {
@@ -122,8 +96,8 @@ function formatDate(value: number): string {
 async function refresh() {
   loading = true
   draw()
-  const config = await loadDeclarations()
-  const result = await load(config)
+  const config = await loadDeclarations(process.cwd())
+  const result = await loadWorkflows(config)
   active = result.active
   declarations = config
   all = workflows(result.sessions)

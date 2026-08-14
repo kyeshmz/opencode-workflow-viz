@@ -62,7 +62,36 @@ export function declaredWorkflows(workflowList: Workflow[], declarations: Declar
   return workflowList.filter((workflow) => declarationFor(workflow.root.id, declarations))
 }
 
-export function renderDiagram(workflow: Workflow, declarations: Declarations, active: Set<string>): string {
+export function renderWorkflowBlock(workflow: Workflow, index: number, declarations: Declarations, active: Set<string>, now: number = Date.now()): string[] {
+  const root = workflow.root
+  const total = [workflow.root, ...workflow.sessions].reduce(
+    (sum, session) => sum + session.tokens.input + session.tokens.output,
+    0,
+  )
+  const running = [workflow.root, ...workflow.sessions].filter((session) => state(session, active) === "running").length
+  const elapsed = Math.max(0, now - root.time.created)
+  const idle = Math.max(0, now - root.time.updated)
+  const timing =
+    running > 0
+      ? `started ${formatStarted(root.time.created)} · ${formatDuration(elapsed)} so far${idle > 2 * 60_000 ? ` · idle ${formatDuration(idle)}` : ""}`
+      : `started ${formatStarted(root.time.created)} · took ${formatDuration(root.time.updated - root.time.created)}`
+  return [
+    `${index + 1}. ${displayName(workflow, declarations)}`,
+    `   ${root.id} · ${timing} · ${running} running · ${workflow.sessions.length + 1} agents · ${formatNumber(total)} tokens`,
+    ...renderDiagram(workflow, declarations, active, now).split("\n").map((line) => `   ${line}`),
+  ]
+}
+
+export function renderOverview(list: Workflow[], declarations: Declarations, active: Set<string>): string {
+  if (list.length === 0) {
+    return "No workflows tracked yet. Run /viz --add <name> to track the current session."
+  }
+  return list
+    .map((workflow, index) => renderWorkflowBlock(workflow, index, declarations, active).join("\n"))
+    .join("\n\n")
+}
+
+export function renderDiagram(workflow: Workflow, declarations: Declarations, active: Set<string>, now: number = Date.now()): string {
   const all = [workflow.root, ...workflow.sessions]
   const children = new Map<string, Session[]>()
   for (const session of all) {
@@ -77,7 +106,11 @@ export function renderDiagram(workflow: Workflow, declarations: Declarations, ac
   const visit = (session: Session, prefix: string) => {
     const status = state(session, active)
     const marker = status === "running" ? "● RUNNING" : "✓ DONE"
-    lines.push(`${prefix}┌─ ${marker}  ${agentName(session, declaration)}`)
+    const duration =
+      status === "running"
+        ? formatDuration(Math.max(0, now - session.time.created))
+        : formatDuration(Math.max(0, session.time.updated - session.time.created))
+    lines.push(`${prefix}┌─ ${marker}  ${agentName(session, declaration)} · ${duration}`)
     lines.push(`${prefix}│  ${truncate(session.title, 62)}`)
     lines.push(`${prefix}│  ${modelName(session)}`)
     lines.push(`${prefix}│  activity ${activityBar(session, all)} ${formatNumber(session.tokens.input + session.tokens.output)} tokens`)
@@ -91,6 +124,22 @@ export function renderDiagram(workflow: Workflow, declarations: Declarations, ac
   }
   visit(workflow.root, "")
   return lines.join("\n")
+}
+
+export function formatDuration(ms: number): string {
+  const seconds = Math.max(0, Math.round(ms / 1000))
+  if (seconds < 60) return `${seconds}s`
+  const minutes = Math.floor(seconds / 60)
+  if (minutes < 60) return `${minutes}m`
+  const hours = Math.floor(minutes / 60)
+  if (hours < 24) return `${hours}h ${minutes % 60}m`
+  return `${Math.floor(hours / 24)}d ${hours % 24}h`
+}
+
+function formatStarted(timestamp: number): string {
+  const date = new Date(timestamp)
+  const pad = (value: number) => String(value).padStart(2, "0")
+  return `${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`
 }
 
 function activityBar(session: Session, sessions: Session[]): string {

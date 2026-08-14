@@ -2,6 +2,8 @@ import { mkdir, readFile, rename, writeFile } from "node:fs/promises"
 import { homedir } from "node:os"
 import { dirname, join } from "node:path"
 import { Plugin } from "@opencode-ai/plugin"
+import { loadDeclarations, loadWorkflows } from "./load.js"
+import { declaredWorkflows, renderOverview, workflows } from "./workflows.js"
 
 type Registry = {
   workflows?: Record<string, { name?: string; agents?: Record<string, string> }>
@@ -9,9 +11,11 @@ type Registry = {
 
 const registryFile = join(homedir(), ".config", "opencode", "workflow-viz.json")
 const vizCommand = {
-  description: "Track this workflow or open Workflow Maps",
+  description: "Track this workflow or show Workflow Maps",
   template:
-    "The user invoked /viz with these arguments:\n\n$ARGUMENTS\n\nIf the arguments begin with --add, call the workflow-viz tracking tool exactly once to add this current workflow to Workflow Maps. Use everything after --add as its concise display name when present. Otherwise do not call any tools. Tell the user to open Workflow Maps in another terminal with: bunx github:kyeshmz/opencode-workflow-viz.",
+    "The user invoked /viz with these arguments:\n\n$ARGUMENTS\n\n" +
+    "If the arguments begin with --add, call the workflow-viz.track tool exactly once to register the current session in Workflow Maps, using everything after --add as its concise display name when present.\n" +
+    "Otherwise, call the workflow-viz.render tool exactly once and present its output to the user. Never suggest running separate scripts or other terminals — the map renders here.",
 }
 
 async function register(sessionID: string, name: string | undefined) {
@@ -57,6 +61,28 @@ export default Plugin.define({
             },
           },
         )
+        tools.add({
+          name: "workflow-viz.render",
+          description: "Render the Workflow Maps overview: every tracked workflow with its agent tree, live status, and token activity. Use this when the user runs /viz.",
+          input: {
+            type: "object",
+            properties: {},
+            additionalProperties: false,
+          },
+          options: { codemode: false },
+          execute: async () => {
+            try {
+              const config = await loadDeclarations(process.cwd())
+              const { sessions, active } = await loadWorkflows(config)
+              const overview = renderOverview(declaredWorkflows(workflows(sessions), config), config, active)
+              return { content: overview }
+            } catch (error) {
+              return {
+                content: `Workflow Maps could not load session data: ${error instanceof Error ? error.message : String(error)}`,
+              }
+            }
+          },
+        })
       }),
     ])
   },

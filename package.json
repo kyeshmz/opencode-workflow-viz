@@ -1,6 +1,6 @@
 {
   "name": "opencode-workflow-viz",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "bin": {
     "oc-workflow": "src/cli.ts",
@@ -8,7 +8,8 @@
   },
   "exports": {
     ".": "./src/plugin.ts",
-    "./server": "./src/plugin.ts"
+    "./server": "./src/plugin.ts",
+    "./tui": "./src/tui.tsx"
   },
   "engines": {
     "opencode": ">=2.0.0-0 <3.0.0"
@@ -16,20 +17,41 @@
   "files": [
     "src/cli.ts",
     "src/plugin.ts",
+    "src/tui.tsx",
     "src/workflows.ts",
+    "src/load.ts",
+    "src/install.ts",
     "README.md"
   ],
   "scripts": {
     "workflow": "bun run src/cli.ts",
-    "typecheck": "bunx tsc --noEmit"
+    "typecheck": "bunx tsc --noEmit",
+    "prepublishOnly": "bun run typecheck"
+  },
+  "publishConfig": {
+    "access": "public"
   },
   "dependencies": {
     "@opencode-ai/client": "next",
     "@opencode-ai/plugin": "next",
     "jsonc-parser": "^3.3.1"
   },
+  "peerDependencies": {
+    "@opentui/solid": ">=0.5.2",
+    "solid-js": ">=1.9.0"
+  },
+  "peerDependenciesMeta": {
+    "@opentui/solid": {
+      "optional": true
+    },
+    "solid-js": {
+      "optional": true
+    }
+  },
   "devDependencies": {
+    "@opentui/solid": "^0.5.3",
     "@types/bun": "latest",
+    "solid-js": "^1.9.12",
     "typescript": "^5.9.3"
   }
 }

@@ -1,39 +1,51 @@
 #!/usr/bin/env bun
 import { existsSync } from "node:fs"
-import { readFile, writeFile } from "node:fs/promises"
+import { mkdir, readFile, writeFile } from "node:fs/promises"
+import { homedir } from "node:os"
 import { join, resolve } from "node:path"
 import { applyEdits, modify, parse } from "jsonc-parser"
 
-const directory = resolve(process.argv[2] ?? process.cwd())
+const directory = resolve(process.cwd())
+const configDir = join(homedir(), ".config", "opencode")
+const tuiDir = join(configDir, "plugins", "tui")
+
+const install = Bun.spawn(
+  ["/bin/zsh", "-lic", `cd ${JSON.stringify(directory)} && bun add github:kyeshmz/opencode-workflow-viz`],
+  { stdout: "inherit", stderr: "inherit" },
+)
+if ((await install.exited) !== 0) throw new Error("Could not install opencode-workflow-viz into this project")
+
 const configPath = existsSync(join(directory, "opencode.jsonc"))
   ? join(directory, "opencode.jsonc")
   : existsSync(join(directory, "opencode.json"))
     ? join(directory, "opencode.json")
     : join(directory, "opencode.jsonc")
 
-const vizCommand = {
-  description: "Track this workflow or open Workflow Maps",
-  template:
-    "If the arguments begin with --add, call the workflow-viz tracking tool exactly once to add this current workflow to Workflow Maps. Use everything after --add as its concise display name when present. Otherwise do not call any tools. Tell the user to open Workflow Maps in another terminal with: bunx oc-workflow.",
-}
-
-const install = Bun.spawn([process.execPath, "add", "github:kyeshmz/opencode-workflow-viz"], { cwd: directory, stdout: "inherit", stderr: "inherit" })
-if ((await install.exited) !== 0) throw new Error("Could not install opencode-workflow-viz into this project")
-
 const original = existsSync(configPath) ? await readFile(configPath, "utf8") : '{\n  "$schema": "https://opencode.ai/config.json"\n}\n'
-const config = parse(original) as { plugins?: unknown[]; commands?: Record<string, unknown> }
+const parsed = parse(original) as { plugins?: unknown[] }
 let updated = original
 
 const plugin = "./node_modules/opencode-workflow-viz/src/plugin.ts"
-if (!Array.isArray(config.plugins) || !config.plugins.includes(plugin)) {
-  updated = applyEdits(updated, modify(updated, ["plugins"], [...(config.plugins ?? []), plugin], { formattingOptions: { insertSpaces: true, tabSize: 2 } }))
+if (!Array.isArray(parsed.plugins) || !parsed.plugins.includes(plugin)) {
+  updated = applyEdits(updated, modify(updated, ["plugins"], [...(parsed.plugins ?? []), plugin], { formattingOptions: { insertSpaces: true, tabSize: 2 } }))
 }
-
-const refreshed = parse(updated) as { commands?: Record<string, unknown> }
-if (!refreshed.commands?.viz) {
-  updated = applyEdits(updated, modify(updated, ["commands", "viz"], vizCommand, { formattingOptions: { insertSpaces: true, tabSize: 2 } }))
-}
-
 await writeFile(configPath, updated)
-console.log(`Installed OpenCode Workflow Visualizer in ${configPath}`)
-console.log("Restart OpenCode, then use /viz or /viz --add <name>.")
+
+await mkdir(tuiDir, { recursive: true })
+const source = join(import.meta.dir)
+const tuiSource = await readFile(join(source, "tui.tsx"), "utf8")
+await writeFile(
+  join(tuiDir, "workflow-viz.tsx"),
+  tuiSource.replace('from "./workflows.js"', 'from "./workflow-viz-workflows.js"'),
+)
+await writeFile(join(tuiDir, "workflow-viz-workflows.ts"), await readFile(join(source, "workflows.ts"), "utf8"))
+
+if (!existsSync(join(tuiDir, "package.json"))) {
+  await writeFile(join(tuiDir, "package.json"), '{\n  "name": "opencode-tui-plugins",\n  "private": true\n}\n')
+}
+const deps = Bun.spawn(["bun", "add", "@opentui/solid", "solid-js"], { cwd: tuiDir, stdout: "inherit", stderr: "inherit" })
+if ((await deps.exited) !== 0) throw new Error("Could not install the Workflow Maps TUI dependencies")
+
+console.log(`Installed the server plugin in ${configPath}`)
+console.log(`Installed the Workflow Maps dashboard in ${join(tuiDir, "workflow-viz.tsx")}`)
+console.log("Restart OpenCode, then use /viz to open the dashboard inside OpenCode, or /viz --add <name> to track this session.")
