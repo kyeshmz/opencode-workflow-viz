@@ -25,7 +25,7 @@ const original = existsSync(configPath) ? await readFile(configPath, "utf8") : '
 const parsed = parse(original) as { plugins?: unknown[] }
 let updated = original
 
-const plugin = "./node_modules/opencode-workflow-viz/src/plugin.ts"
+const plugin = "./node_modules/@kyeshmz/opencode-workflow-viz/src/plugin.ts"
 if (!Array.isArray(parsed.plugins) || !parsed.plugins.includes(plugin)) {
   updated = applyEdits(updated, modify(updated, ["plugins"], [...(parsed.plugins ?? []), plugin], { formattingOptions: { insertSpaces: true, tabSize: 2 } }))
 }

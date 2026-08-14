@@ -1,7 +1,8 @@
 {
-  "name": "opencode-workflow-viz",
+  "name": "@kyeshmz/opencode-workflow-viz",
   "version": "0.2.0",
   "type": "module",
+  "repository": "https://github.com/kyeshmz/opencode-workflow-viz.git",
   "bin": {
     "oc-workflow": "src/cli.ts",
     "opencode-workflow-viz": "src/cli.ts"
@@ -29,7 +30,7 @@
     "prepublishOnly": "bun run typecheck"
   },
   "publishConfig": {
-    "access": "public"
+    "registry": "https://npm.pkg.github.com"
   },
   "dependencies": {
     "@opencode-ai/client": "next",

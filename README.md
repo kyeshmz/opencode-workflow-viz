@@ -59,6 +59,12 @@ Keys are session-ID prefixes, so the short IDs shown in the dashboard are suffic
 
 With no `/viz` registrations, the dashboard shows a hint instead of an empty map.
 
+## Publishing
+
+Merging to the `production` branch publishes the package to GitHub Packages as `@kyeshmz/opencode-workflow-viz` — the workflow bumps the patch version, tags it (`vX.Y.Z`), and publishes using the built-in `GITHUB_TOKEN` (no secrets needed). No action required beyond the merge.
+
+Note: the GitHub Packages npm registry requires authentication even for public packages, so the git-based install (`bunx github:kyeshmz/opencode-workflow-viz --install`) remains the recommended way to install.
+
 ## Standalone CLI
 
 For power users, the same dashboard is also available as a standalone terminal process:
