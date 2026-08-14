@@ -2,14 +2,34 @@ name: Publish to npm
 
 on:
   push:
-    tags: ["v*"]
+    branches: [production]
   workflow_dispatch:
 
+concurrency:
+  group: publish-npm
+
 permissions:
-  contents: read
+  contents: write
 
 jobs:
+  release:
+    runs-on: ubuntu-latest
+    outputs:
+      should-publish: ${{ steps.check.outputs.should-publish }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check for release commit
+        id: check
+        run: |
+          if git log -1 --format=%s | grep -Eq '^chore: release v'; then
+            echo "should-publish=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "should-publish=true" >> "$GITHUB_OUTPUT"
+          fi
+
   publish:
+    needs: release
+    if: needs.release.outputs.should-publish == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -23,6 +43,12 @@ jobs:
 
       - name: Typecheck
         run: bun run typecheck
+
+      - name: Bump version and tag
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          bunx bumpp patch --commit "chore: release v%s" --tag "v%s" --push
 
       - name: Write npm auth
         run: echo "//registry.npmjs.org/:_authToken=${NODE_AUTH_TOKEN}" > .npmrc
